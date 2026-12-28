@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>مدينة الساحل 3D — تصميم أسامة</title>
+<style>
+*{box-sizing:border-box;user-select:none;-webkit-user-select:none;margin:0;padding:0}
+body{overflow:hidden;background:#0a1220;color:#fff;font-family:Tahoma,Arial,sans-serif;touch-action:none}
+canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
+#menu{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;justify-content:space-between;padding:16px;background:linear-gradient(180deg,rgba(8,14,28,.75),rgba(8,14,28,.12) 45%,rgba(8,14,28,.9))}
+#menu.hide{display:none}
+.title{text-align:center}
+.badge{display:inline-block;padding:4px 12px;border-radius:99px;background:rgba(250,204,21,.2);border:1px solid #facc15;color:#fde047;font-size:11px;font-weight:700;margin-bottom:6px}
+.title h1{font-size:26px;color:#fde047}
+.panel{max-width:460px;width:100%;margin:0 auto;background:rgba(10,18,34,.86);border:1px solid rgba(255,255,255,.18);border-radius:18px;padding:12px;display:flex;flex-direction:column;gap:9px}
+.row{display:grid;gap:7px}.c2{grid-template-columns:1fr 1fr}.c3{grid-template-columns:repeat(3,1fr)}
+.btn{border:1.5px solid rgba(255,255,255,.2);background:rgba(255,255,255,.07);color:#fff;border-radius:10px;padding:8px 5px;font-size:12px;font-weight:700;cursor:pointer}
+.btn.on{border-color:#fde047;background:rgba(250,204,21,.25)}
+.upg{border-color:rgba(74,222,128,.45);background:rgba(16,185,129,.14);font-size:11px;display:flex;flex-direction:column;align-items:center}
+.upg small{color:#4ade80}
+#go{border:none;border-radius:12px;padding:12px;font-size:15px;font-weight:900;background:linear-gradient(90deg,#fde047,#fb923c);color:#0f172a;cursor:pointer}
+#hud{position:fixed;inset:0;pointer-events:none;z-index:10;display:none}
+#hud.on{display:block}
+.top{position:absolute;top:10px;left:10px;right:10px;display:flex;justify-content:space-between;align-items:flex-start}
+.pills{display:flex;flex-wrap:wrap;gap:6px;pointer-events:auto}
+.pill{background:rgba(8,15,29,.78);border:1px solid rgba(255,255,255,.2);border-radius:99px;padding:5px 10px;font-size:11px;font-weight:700;color:#fff;cursor:pointer}
+#cash{color:#4ade80}#zone{color:#fde047}
+#spd{background:rgba(8,15,29,.8);border:1px solid rgba(255,255,255,.2);border-radius:12px;padding:5px 11px;text-align:center;font-size:20px;font-weight:900;color:#38bdf8}
+#nbar{width:64px;height:4px;background:rgba(255,255,255,.2);border-radius:9px;margin-top:3px;overflow:hidden}
+#nfill{width:100%;height:100%;background:#38bdf8}
+#toast{position:absolute;top:64px;left:50%;transform:translateX(-50%);background:rgba(8,15,29,.92);border:1px solid #fde047;color:#fde047;padding:6px 14px;border-radius:99px;font-size:12px;font-weight:700;opacity:0;transition:.2s}
+#toast.show{opacity:1}
+#driftHud{position:absolute;top:100px;left:50%;transform:translateX(-50%);background:#f59e0b;color:#0f172a;padding:5px 14px;border-radius:99px;font-size:13px;font-weight:900;display:none}
+.ctrl{position:absolute;bottom:14px;left:12px;right:12px;display:flex;justify-content:space-between;align-items:flex-end;pointer-events:none}
+.grp{display:flex;gap:8px;align-items:flex-end;pointer-events:auto;direction:ltr}
+.cb{width:54px;height:54px;border-radius:15px;border:1.5px solid rgba(255,255,255,.3);background:rgba(8,15,29,.65);color:#fff;font-size:13px;font-weight:900;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.cb.gas{width:60px;height:70px;background:rgba(16,185,129,.45)}.cb.brk{background:rgba(239,68,68,.45)}.cb.drf{background:rgba(249,115,22,.6);border-color:#fde047}.cb.nit{background:rgba(56,189,248,.5)}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="menu">
+  <div class="title">
+    <div class="badge">النسخة التجريبية • تصميم أسامة (OSAMA)</div>
+    <h1>مدينة الساحل 3D</h1>
+  </div>
+  <div class="panel">
+    <div class="row c2">
+      <button class="btn on" data-g="boy">👦 ولد</button>
+      <button class="btn" data-g="girl">👧 بنت</button>
+    </div>
+    <div class="row c3">
+      <button class="btn on" data-v="sport">🏎️ رياضية</button>
+      <button class="btn" data-v="suv">🚙 دفع رباعي</button>
+      <button class="btn" data-v="pickup">🛻 بيك أب</button>
+    </div>
+    <div style="display:flex;justify-content:space-between;align-items:center;font-size:11px;font-weight:700">
+      <span>تطوير السيارة</span><span id="mcash" style="color:#4ade80">$0</span>
+    </div>
+    <div class="row c3">
+      <button class="btn upg" id="ue">⚙️ المحرك<span id="le">Lv1</span><small id="ce">$1500</small></button>
+      <button class="btn upg" id="un">⚡ النيترو<span id="ln">Lv1</span><small id="cn">$350</small></button>
+      <button class="btn upg" id="ud">🔥 الدرفت<span id="ld">Lv1</span><small id="cd">$450</small></button>
+    </div>
+    <button id="go">انطلق في المدينة</button>
+  </div>
+</div>
+
+<div id="hud">
+  <div class="top">
+    <div class="pills">
+      <div class="pill" id="zone">🏙️ المدينة</div>
+      <div class="pill" id="cash">$0</div>
+      <button class="pill" id="gb">🛠️ الكراج</button>
+      <button class="pill" id="ex">🚶 انزل/اركب</button>
+    </div>
+    <div id="spd"><span id="sv">0</span><div style="font-size:9px;color:#cbd5e1">كم/س</div><div id="nbar"><div id="nfill"></div></div></div>
+  </div>
+  <div id="driftHud"></div>
+  <div id="toast"></div>
+  <div class="ctrl">
+    <div class="grp">
+      <button class="cb" id="bl">◀</button>
+      <button class="cb" id="br">▶</button>
+    </div>
+    <div class="grp">
+      <button class="cb nit" id="bn">⚡<small style="font-size:9px">نيترو</small></button>
+      <button class="cb drf" id="bd">🔥<small style="font-size:9px">درفت</small></button>
+      <button class="cb brk" id="bb">■<small style="font-size:9px">فرامل</small></button>
+      <button class="cb gas" id="bg">▲<small style="font-size:9px">بنزين</small></button>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(()=>{
+let p={g:'boy',v:'sport',cash:0,ue:1,un:1,ud:1};
+try{const s=localStorage.getItem('osama3d');if(s)p={...p,...JSON.parse(s)}}catch(e){}
+const save=()=>{try{localStorage.setItem('osama3d',JSON.stringify(p))}catch(e){}};
+
+let ac=null,eo=null,eg=null;
+const audio=()=>{if(ac){if(ac.state==='suspended')ac.resume();return}try{ac=new(AudioContext||webkitAudioContext)();eo=ac.createOscillator();eg=ac.createGain();eg.gain.value=0;eo.connect(eg);eg.connect(ac.destination);eo.start()}catch(e){}};
+const beep=(f,d=.12,v=.08,t='triangle')=>{if(!ac)return;const o=ac.createOscillator(),g=ac.createGain();o.type=t;o.frequency.value=f;g.gain.setValueAtTime(v,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+d);o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+d)};
+
+const cv=document.getElementById('c'),rd=new THREE.WebGLRenderer({canvas:cv,antialias:true});
+rd.setPixelRatio(Math.min(devicePixelRatio||1,2));
+const sc=new THREE.Scene();sc.background=new THREE.Color(0x4a2c4a);sc.fog=new THREE.FogExp2(0x4a2c4a,.0022);
+const cam=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,.5,900);
+sc.add(new THREE.HemisphereLight(0xffedd5,0x334155,.95));
+const dl=new THREE.DirectionalLight(0xffb76b,1.2);dl.position.set(150,180,-120);sc.add(dl);
+
+// Ground + Horizon
+const gnd=new THREE.Mesh(new THREE.PlaneGeometry(2400,2400),new THREE.MeshStandardMaterial({color:0xd9b382,roughness:1}));
+gnd.rotation.x=-Math.PI/2;gnd.position.y=-.08;sc.add(gnd);
+const city=new THREE.Mesh(new THREE.PlaneGeometry(360,720),new THREE.MeshStandardMaterial({color:0x2a313b,roughness:.85}));
+city.rotation.x=-Math.PI/2;sc.add(city);
+const coast=new THREE.Mesh(new THREE.PlaneGeometry(42,1000),new THREE.MeshStandardMaterial({color:0x1f2937}));
+coast.rotation.x=-Math.PI/2;coast.position.set(201,.02,0);sc.add(coast);
+const sea=new THREE.Mesh(new THREE.PlaneGeometry(1000,2400),new THREE.MeshStandardMaterial({color:0x0284c7,roughness:.15,metalness:.75}));
+sea.rotation.x=-Math.PI/2;sea.position.set(760,-.2,0);sc.add(sea);
+
+// Mountain horizon ring (no pit!)
+for(let i=0;i<24;i++){const a=(i/23)*Math.PI*1.1+Math.PI*.45;const m=new THREE.Mesh(new THREE.ConeGeometry(85,55+(i%3)*20,7),new THREE.MeshStandardMaterial({color:0xa47148}));m.position.set(-80+Math.cos(a)*520,24,Math.sin(a)*520);sc.add(m)}
+
+// Buildings + Solid Rocks + Breakable Palms & Poles
+const cols=[],rocks=[],palms=[],poles=[];
+for(let x=-140;x<=140;x+=56)for(let z=-220;z<=220;z+=56){
+  if(Math.abs(x)<35&&Math.abs(z)<35)continue;
+  const h=16+(Math.abs(x*7+z*3)%48);
+  const b=new THREE.Mesh(new THREE.BoxGeometry(24,h,24),new THREE.MeshStandardMaterial({color:0x475569+(Math.abs(x*100)%0x333333)}));
+  b.position.set(x,h/2,z);sc.add(b);cols.push({x,z,hw:12,hd:12});
+}
+for(let i=0;i<36;i++){
+  const rx=-220-(i*37)%240,rz=-260+(i*83)%520,r=3+(i%4);
+  const m=new THREE.Mesh(new THREE.DodecahedronGeometry(r),new THREE.MeshStandardMaterial({color:0x9c6b43}));
+  m.position.set(rx,r*.5,rz);sc.add(m);rocks.push({x:rx,z:rz,r:r*1.05});
+}
+const addBreak=(x,z,arr,isPole)=>{
+  const g=new THREE.Group();
+  const t=new THREE.Mesh(new THREE.CylinderGeometry(.25,.42,8.5,6),new THREE.MeshStandardMaterial({color:isPole?0x475569:0x7c4d25}));
+  t.position.y=4.25;g.add(t);
+  const top=isPole?new THREE.Mesh(new THREE.SphereGeometry(.55,8,8),new THREE.MeshBasicMaterial({color:0xfef08a})):new THREE.Mesh(new THREE.ConeGeometry(3.6,2.2,6),new THREE.MeshStandardMaterial({color:0x15803d}));
+  top.position.y=8.8;g.add(top);g.position.set(x,0,z);sc.add(g);
+  arr.push({g,x,z,br:false,fa:0,fd:0});
+};
+for(let z=-240;z<=240;z+=40){addBreak(228,z,palms,false);addBreak(184,z+18,poles,true)}
+
+// Car & Character
+let car=null,chr=null;
+const mkCar=()=>{
+  if(car)sc.remove(car);car=new THREE.Group();
+  const col=p.v==='sport'?0xef4444:p.v==='suv'?0xf8fafc:0x38bdf8;
+  const bm=new THREE.MeshStandardMaterial({color:col,roughness:.2,metalness:.75});
+  const body=new THREE.Mesh(new THREE.BoxGeometry(p.v==='sport'?2.1:2.3,p.v==='sport'?.75:1.1,p.v==='pickup'?5.2:4.7),bm);
+  body.position.y=.75;car.add(body);
+  const cab=new THREE.Mesh(new THREE.BoxGeometry(1.85,.68,p.v==='suv'?2.9:1.9),new THREE.MeshStandardMaterial({color:0x0f172a,metalness:.9,roughness:.1}));
+  cab.position.set(0,p.v==='sport'?1.35:1.65,p.v==='pickup'?.5:-.2);car.add(cab);
+  [[-1.08,.42,1.5],[1.08,.42,1.5],[-1.08,.42,-1.5],[1.08,.42,-1.5]].forEach(([wx,wy,wz])=>{
+    const w=new THREE.Mesh(new THREE.CylinderGeometry(.42,.42,.36,12),new THREE.MeshStandardMaterial({color:0x111827}));
+    w.rotation.z=Math.PI/2;w.position.set(wx,wy,wz);car.add(w);
+  });
+  sc.add(car);
+};
+const mkChr=()=>{
+  if(chr)sc.remove(chr);chr=new THREE.Group();
+  const top=new THREE.Mesh(new THREE.BoxGeometry(.6,.75,.34),new THREE.MeshStandardMaterial({color:p.g==='girl'?0xec4899:0x2563eb}));
+  top.position.y=1.05;chr.add(top);
+  const hd=new THREE.Mesh(new THREE.BoxGeometry(.44,.44,.44),new THREE.MeshStandardMaterial({color:0xf1c27d}));
+  hd.position.y=1.7;chr.add(hd);
+  const lg=new THREE.Mesh(new THREE.BoxGeometry(.5,.7,.3),new THREE.MeshStandardMaterial({color:0x1e293b}));
+  lg.position.y=.35;chr.add(lg);
+  chr.visible=false;sc.add(chr);
+};
+mkCar();mkChr();
+
+// State & UI
+let menu=true,inCar=true,nitro=100,drfScore=0,drfOn=false;
+const cs={x:0,z:0,a:0,av:0,vx:0,vz:0},ps={x:0,z:0,a:0};
+const inp={l:0,r:0,g:0,b:0,n:0,d:0};
+const toast=m=>{const t=document.getElementById('toast');t.textContent=m;t.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('show'),2000)};
+const costOf=(k,base)=>Math.round(base*Math.pow(k==='ue'?1.85:1.55,p[k]-1));
+const syncUI=()=>{
+  document.getElementById('cash').textContent='$'+p.cash;
+  document.getElementById('mcash').textContent='$'+p.cash;
+  [['ue','le','ce',1500],['un','ln','cn',350],['ud','ld','cd',450]].forEach(([k,l,c,b])=>{
+    document.getElementById(l).textContent='Lv'+p[k]+'/5';
+    document.getElementById(c).textContent=p[k]>=5?'MAX':'$'+costOf(k,b);
+  });
+  document.querySelectorAll('[data-g]').forEach(e=>e.classList.toggle('on',e.dataset.g===p.g));
+  document.querySelectorAll('[data-v]').forEach(e=>e.classList.toggle('on',e.dataset.v===p.v));
+};
+syncUI();
+
+const buy=(k,b,n)=>{if(p[k]>=5)return toast(n+' مكتمل');const c=costOf(k,b);if(p.cash<c)return toast('تحتاج $'+c);p.cash-=c;p[k]++;save();syncUI();beep(780,.15,.1);toast('تم تطوير '+n+' إلى Lv'+p[k])};
+document.getElementById('ue').onclick=()=>buy('ue',1500,'المحرك');
+document.getElementById('un').onclick=()=>buy('un',350,'النيترو');
+document.getElementById('ud').onclick=()=>buy('ud',450,'الدرفت');
+document.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{p.g=b.dataset.g;save();mkChr();syncUI()});
+document.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{p.v=b.dataset.v;save();mkCar();syncUI()});
+
+const bankDrift=()=>{
+  const bonus=Math.round(drfScore);
+  if(bonus>=5){p.cash+=bonus;save();syncUI();beep(880,.16,.1);toast('+$'+bonus+' انضافت لرصيدك 💰')}
+  drfScore=0;drfOn=false;document.getElementById('driftHud').style.display='none';
+};
+
+document.getElementById('go').onclick=()=>{audio();menu=false;document.getElementById('menu').classList.add('hide');document.getElementById('hud').classList.add('on')};
+document.getElementById('gb').onclick=()=>{if(drfOn)bankDrift();menu=true;document.getElementById('menu').classList.remove('hide');document.getElementById('hud').classList.remove('on');if(eg)eg.gain.value=0};
+document.getElementById('ex').onclick=()=>{
+  if(inCar){
+    if(Math.hypot(cs.vx,cs.vz)>4.2)return toast('شد فرامل وهدّي أولاً قبل النزول!');
+    if(drfOn)bankDrift();inCar=false;ps.x=cs.x+2.6;ps.z=cs.z;ps.a=cs.a;chr.visible=true;
+  }else if(Math.hypot(ps.x-cs.x,ps.z-cs.z)<7){inCar=true;chr.visible=false}else toast('اقترب من سيارتك');
+};
+
+const hold=(id,k)=>{const e=document.getElementById(id);e.onpointerdown=ev=>{ev.preventDefault();audio();inp[k]=1};e.onpointerup=e.onpointercancel=e.onpointerleave=ev=>{ev.preventDefault();inp[k]=0}};
+hold('bl','l');hold('br','r');hold('bg','g');hold('bb','b');hold('bn','n');hold('bd','d');
+onkeydown=e=>{const k=e.key.toLowerCase();if(k==='a'||k==='arrowleft')inp.l=1;if(k==='d'||k==='arrowright')inp.r=1;if(k==='w'||k==='arrowup')inp.g=1;if(k==='s'||k==='arrowdown')inp.b=1;if(k==='shift')inp.n=1;if(k===' ')inp.d=1};
+onkeyup=e=>{const k=e.key.toLowerCase();if(k==='a'||k==='arrowleft')inp.l=0;if(k==='d'||k==='arrowright')inp.r=0;if(k==='w'||k==='arrowup')inp.g=0;if(k==='s'||k==='arrowdown')inp.b=0;if(k==='shift')inp.n=0;if(k===' ')inp.d=0};
+
+const rs=()=>{rd.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()};addEventListener('resize',rs);rs();
+let lt=performance.now();
+const loop=now=>{
+  requestAnimationFrame(loop);const dt=Math.min(.05,(now-lt)/1000);lt=now;
+  [...palms,...poles].forEach(o=>{if(o.br&&o.fa<1.5){o.fa+=dt*3;o.g.rotation.y=o.fd;o.g.rotation.x=o.fa}});
+  if(menu){cam.position.set(Math.sin(now*.0006)*9,3.5,Math.cos(now*.0006)*9);cam.lookAt(0,1,0);rd.render(sc,cam);return}
+  if(inCar){
+    const nit=inp.n&&nitro>2&&!inp.b;
+    nitro=Math.max(0,Math.min(100,nitro+(nit?-(38-(p.un-1)*4):(18+(p.un-1)*5))*dt));
+    document.getElementById('nfill').style.width=nitro+'%';
+    const maxS=(p.v==='sport'?56:p.v==='suv'?46:42)+(p.ue-1)*7;
+    const fx=Math.sin(cs.a),fz=Math.cos(cs.a),rx=Math.cos(cs.a),rz=-Math.sin(cs.a);
+    let fv=cs.vx*fx+cs.vz*fz,lv=cs.vx*rx+cs.vz*rz;
+    if(inp.d&&Math.abs(fv)>1.5)fv*=Math.pow(.28,dt);
+    else if(nit)fv+=48*dt;
+    else if(inp.g)fv+=32*dt;
+    else if(inp.b)fv-=(fv>1?48:24)*dt;
+    else fv*=Math.pow(.42,dt);
+    fv=Math.max(-18,Math.min(nit?maxS*1.45:maxS,fv));
+    const sm=Math.hypot(fv,lv),td=inp.l-inp.r,drf=inp.d&&sm>8;
+    const damp=1/(1+sm*.018);
+    cs.av+=(td*(drf?2.6:2.1)*damp*Math.min(1,sm/9)*(fv>=-.5?1:-1)-cs.av)*Math.min(1,dt*6);
+    cs.a+=cs.av*dt;lv*=Math.exp(-(drf?2.2:10)*dt);
+    const nfx=Math.sin(cs.a),nfz=Math.cos(cs.a),nrx=Math.cos(cs.a),nrz=-Math.sin(cs.a);
+    cs.vx=nfx*fv+nrx*lv;cs.vz=nfz*fv+nrz*lv;
+    let nx=Math.max(-460,Math.min(240,cs.x+cs.vx*dt)),nz=Math.max(-320,Math.min(320,cs.z+cs.vz*dt)),hit=0;
+    cols.forEach(c=>{const dx=nx-c.x,dz=nz-c.z,px=c.hw+1.8-Math.abs(dx),pz=c.hd+1.8-Math.abs(dz);if(px>0&&pz>0){hit=1;if(px<pz)nx+=dx>0?px:-px;else nz+=dz>0?pz:-pz}});
+    rocks.forEach(r=>{const dx=nx-r.x,dz=nz-r.z,d=Math.hypot(dx,dz);if(d<r.r+1.8&&d>.01){hit=1;nx+=dx/d*(r.r+1.8-d);nz+=dz/d*(r.r+1.8-d)}});
+    if(hit){beep(90,.2,.16,'sawtooth');cs.vx*=-.35;cs.vz*=-.35}
+    cs.x=nx;cs.z=nz;
+    [...palms,...poles].forEach(o=>{if(!o.br&&Math.hypot(cs.x-o.x,cs.z-o.z)<2.4){o.br=true;o.fd=cs.a;beep(120,.15,.12,'sawtooth');cs.vx*=.75;cs.vz*=.75}});
+    car.position.set(cs.x,0,cs.z);car.rotation.y=cs.a;
+    if(drf&&Math.abs(lv)>2.5){drfOn=true;drfScore+=dt*(Math.abs(lv)*5+sm*.9)*(1+(p.ud-1)*.25);const dh=document.getElementById('driftHud');dh.style.display='block';dh.textContent='🔥 درفت! +$'+Math.round(drfScore)}
+    else if(drfOn)bankDrift();
+    if(eo&&eg){eo.type=p.v==='pickup'?'square':'sawtooth';eo.frequency.setTargetAtTime((p.v==='sport'?72:p.v==='pickup'?36:48)+sm*2.4,ac.currentTime,.08);eg.gain.setTargetAtTime(.015+Math.min(.04,sm*.001),ac.currentTime,.08)}
+    document.getElementById('sv').textContent=Math.round(sm*3);
+    document.getElementById('zone').textContent=cs.x>182?'🌊 الساحل':cs.x<-182?'🏜️ الصحراء':'🏙️ المدينة';
+    cam.position.lerp(new THREE.Vector3(cs.x-nfx*11,4.8,cs.z-nfz*11),.12);cam.lookAt(cs.x,1.3,cs.z);
+  }else{
+    ps.a+=(inp.l-inp.r)*3*dt;const mv=(inp.g?10:inp.b?-6:0)*dt;
+    ps.x+=Math.sin(ps.a)*mv;ps.z+=Math.cos(ps.a)*mv;
+    chr.position.set(ps.x,0,ps.z);chr.rotation.y=ps.a;
+    cam.position.lerp(new THREE.Vector3(ps.x-Math.sin(ps.a)*7,3.5,ps.z-Math.cos(ps.a)*7),.12);cam.lookAt(ps.x,1.4,ps.z);
+  }
+  rd.render(sc,cam);
+};
+requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
