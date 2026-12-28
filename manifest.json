@@ -1,0 +1,9 @@
+{
+  "name": "مدينة الساحل 3D — تصميم أسامة",
+  "short_name": "مدينة الساحل 3D",
+  "start_url": "./index.html",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#0a1220",
+  "theme_color": "#0a1220"
+}
